@@ -17,12 +17,26 @@ void Board:: cleanBoard(){
 bool Board::simulateMoveandCheck(int startX, int startY, int endX, int endY){
     bool isDanger;
 
+    char piece = grid[startX][startY]->getSymbol();
+    if ((piece == 'K' || piece == 'k') && abs(endY - startY) == 2){
+        int rookY = (endY > startY) ? 7 : 0;
+        char rook = (piece == 'K') ? 'R' : 'r';
+        if (grid[startX][rookY] == nullptr || grid[startX][rookY]->getSymbol() != rook || grid[startX][rookY]->pieceMoved()) return true;
+        if (!isPathClear(startX, startY, startX, rookY)) return true;
+        if (isCheck(currentTurn) || simulateMoveandCheck(startX, startY, startX, (startY + endY) / 2)) return true;
+    }
+
+    bool isEP = (piece == 'P' || piece == 'p') && startY != endY && grid[endX][endY] == nullptr && endX == enPassantX && endY == enPassantY;
+    unique_ptr<Piece> epVictim;
+    if (isEP) epVictim = std::move(grid[startX][endY]);
+
     unique_ptr<Piece> temp = std::move(grid[endX][endY]);
     grid[endX][endY] = std::move(grid[startX][startY]);
 
     isDanger = isCheck(currentTurn);
     grid[startX][startY] = std::move(grid[endX][endY]);
     grid[endX][endY] = std::move(temp);
+    if (isEP) grid[startX][endY] = std::move(epVictim);
 
     return isDanger;
 
@@ -283,6 +297,12 @@ long long Board::perft(int depth) {
 
                         // --- HAMLEYİ UYGULA ---
                         grid[endX][endY] = std::move(grid[startX][startY]);
+                        bool wasMoved = grid[endX][endY]->pieceMoved();
+                        grid[endX][endY]->setMove();
+                        bool isCastle = (sym == 'K' || sym == 'k') && abs(endY - startY) == 2;
+                        int rookFrom = (endY > startY) ? 7 : 0;
+                        int rookTo = (startY + endY) / 2;
+                        if (isCastle) grid[startX][rookTo] = std::move(grid[startX][rookFrom]);
                         
                         // En Passant hafızasını güncelle (Depth 5'te buharlaşan o 258 hamlenin ilacı!)
                         enPassantX = -1;
@@ -295,9 +315,24 @@ long long Board::perft(int depth) {
                         currentTurn = (currentTurn == Turn::WHITE) ? Turn::BLACK : Turn::WHITE;
 
                         // --- DÜĞÜMLERİ SAY ---
-                        nodes += perft(depth - 1);
+                        if ((sym == 'P' || sym == 'p') && (endX == 0 || endX == 7)) {
+                            unique_ptr<Piece> pawn = std::move(grid[endX][endY]);
+                            grid[endX][endY] = make_unique<Queen>(turnColor);
+                            nodes += perft(depth - 1);
+                            grid[endX][endY] = make_unique<Rook>(turnColor);
+                            nodes += perft(depth - 1);
+                            grid[endX][endY] = make_unique<Bishop>(turnColor);
+                            nodes += perft(depth - 1);
+                            grid[endX][endY] = make_unique<Knight>(turnColor);
+                            nodes += perft(depth - 1);
+                            grid[endX][endY] = std::move(pawn);
+                        } else {
+                            nodes += perft(depth - 1);
+                        }
 
                         // --- GERİ AL ---
+                        if (isCastle) grid[startX][rookFrom] = std::move(grid[startX][rookTo]);
+                        grid[endX][endY]->setMove(wasMoved);
                         grid[startX][startY] = std::move(grid[endX][endY]);
                         grid[endX][endY] = std::move(capturedPiece);
                         
@@ -362,6 +397,12 @@ void Board::perftDivide(int depth) {
 
                         // --- HAMLEYİ UYGULA ---
                         grid[endX][endY] = std::move(grid[startX][startY]);
+                        bool wasMoved = grid[endX][endY]->pieceMoved();
+                        grid[endX][endY]->setMove();
+                        bool isCastle = (sym == 'K' || sym == 'k') && abs(endY - startY) == 2;
+                        int rookFrom = (endY > startY) ? 7 : 0;
+                        int rookTo = (startY + endY) / 2;
+                        if (isCastle) grid[startX][rookTo] = std::move(grid[startX][rookFrom]);
                         
                         // En Passant hafızasını güncelle
                         enPassantX = -1;
@@ -374,7 +415,21 @@ void Board::perftDivide(int depth) {
                         currentTurn = (currentTurn == Turn::WHITE) ? Turn::BLACK : Turn::WHITE;
 
                         // --- DÜĞÜMLERİ SAY ---
-                        long long nodes = perft(depth - 1);
+                        long long nodes = 0;
+                        if ((sym == 'P' || sym == 'p') && (endX == 0 || endX == 7)) {
+                            unique_ptr<Piece> pawn = std::move(grid[endX][endY]);
+                            grid[endX][endY] = make_unique<Queen>(turnColor);
+                            nodes += perft(depth - 1);
+                            grid[endX][endY] = make_unique<Rook>(turnColor);
+                            nodes += perft(depth - 1);
+                            grid[endX][endY] = make_unique<Bishop>(turnColor);
+                            nodes += perft(depth - 1);
+                            grid[endX][endY] = make_unique<Knight>(turnColor);
+                            nodes += perft(depth - 1);
+                            grid[endX][endY] = std::move(pawn);
+                        } else {
+                            nodes += perft(depth - 1);
+                        }
                         totalNodes += nodes;
 
                         // KARELERİ SATRANÇ NOTASYONUNA ÇEVİR (Örn: e2e4)
@@ -386,6 +441,8 @@ void Board::perftDivide(int depth) {
                         cout << startFile << startRank << endFile << endRank << ": " << nodes << endl;
 
                         // --- GERİ AL ---
+                        if (isCastle) grid[startX][rookFrom] = std::move(grid[startX][rookTo]);
+                        grid[endX][endY]->setMove(wasMoved);
                         grid[startX][startY] = std::move(grid[endX][endY]);
                         grid[endX][endY] = std::move(capturedPiece);
                         

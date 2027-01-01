@@ -25,8 +25,8 @@ class Piece{
         bool pieceMoved(){
             return isMoved;
         }
-        void setMove(){
-            isMoved = true;
+        void setMove(bool moved = true){
+            isMoved = moved;
         }
         
         virtual bool isValidMove(int startX, int startY, int endX, int endY,Piece * targetPiece) { return true; }
