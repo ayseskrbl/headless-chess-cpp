@@ -41,7 +41,7 @@ clang++ *.cpp -std=c++14 -O2 -o play_chess
 ## Roadmap
 
 - [x] Move generation, verified with perft
-- [ ] FEN parser, and Kiwipete as an automated test
+- [ ] Kiwipete as an automated test
 - [ ] AddressSanitizer/Valgrind run
 - [ ] PGN processing (multithreaded)
 - [ ] `pybind11` bindings
