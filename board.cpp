@@ -90,44 +90,44 @@ bool Board::hasLegalMoves(){
 }
 
 
-void Board::movePiece(int startX, int startY, int endX, int endY, char prom) {
+bool Board::movePiece(int startX, int startY, int endX, int endY, char prom) {
     
-    if (currentStatus != GameStatus::ONGOING) return;
+    if (currentStatus != GameStatus::ONGOING) return false;
 
-    if (grid[startX][startY] == nullptr) return; 
+    if (grid[startX][startY] == nullptr) return false; 
     
     PieceColor expectedColor = (currentTurn == Turn::WHITE) ? PieceColor::WHITE : PieceColor::BLACK;
     if (grid[startX][startY]->getColor() != expectedColor) {
-        return; 
+        return false; 
     }
 
     Piece* targetPiece = grid[endX][endY].get();
 
     if (targetPiece != nullptr && targetPiece->getColor() == grid[startX][startY]->getColor()) {
-        return; 
+        return false; 
     }
 
     char sym = grid[startX][startY]->getSymbol();
     bool isEP = ((sym == 'P' && startX == 4) || (sym == 'p' && startX == 3)) && abs(endY - startY) == 1 && endX == enPassantX && endY == enPassantY;
 
     if (!isEP && !grid[startX][startY]->isValidMove(startX, startY, endX, endY, targetPiece)) {
-        return; 
+        return false; 
     }
 
     char symbol = grid[startX][startY]->getSymbol();
 
     if (symbol != 'N' && symbol != 'n') {
         if (!isPathClear(startX, startY, endX, endY)) {
-            return; 
+            return false; 
         }
     }
 
-    if(simulateMoveandCheck(startX,startY,endX,endY)) return;
+    if(simulateMoveandCheck(startX,startY,endX,endY)) return false;
 
     if (symbol == 'K' || symbol == 'k'){
         if (abs(endY - startY) == 2) {
         int rookStartY = (endY > startY) ? 7 : 0;
-        if (grid[startX][rookStartY] == nullptr || grid[startX][rookStartY]->pieceMoved()) return;
+        if (grid[startX][rookStartY] == nullptr || grid[startX][rookStartY]->pieceMoved()) return false;
         
         int rookEndY = (endY > startY) ? endY - 1 : endY + 1;
 
@@ -191,6 +191,8 @@ void Board::movePiece(int startX, int startY, int endX, int endY, char prom) {
         currentStatus = GameStatus::TIE;
     }
 }
+
+    return true;
 }
 
 bool Board::isPathClear(int startX,int startY,int endX,int endY){
@@ -239,6 +241,7 @@ bool Board::isCheck(Turn turn){
     for(int y = 0; y < 8; y ++){
         for (int x = 0; x<8; x++){
             if (grid[x][y] != nullptr  && grid[x][y] -> getColor() == enemyColor){
+                if ((grid[x][y]->getSymbol() == 'K' || grid[x][y]->getSymbol() == 'k') && abs(y - kingY) > 1) continue;
                 if (grid[x][y] -> isValidMove(x,y,kingX,kingY,kingPiece)) {
                     char symbol = grid[x][y]->getSymbol();
                     if (symbol == 'N' || symbol == 'n' || isPathClear(x, y, kingX, kingY)) {

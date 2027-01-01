@@ -32,7 +32,7 @@ class Board{
         void cleanBoard();
         void setBoard();
         void showBoard();
-        void movePiece(int startX, int startY, int endX, int endY,char prom = 'Q');
+        bool movePiece(int startX, int startY, int endX, int endY,char prom = 'Q');
         bool isPathClear(int startX, int startY, int endX, int endY);
         bool isCheck(Turn turn);
         bool simulateMoveandCheck(int startX, int startY, int endX, int endY);
