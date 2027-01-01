@@ -72,24 +72,7 @@ void Board::showBoard(){
         
 }
 bool Board::hasLegalMoves(){
-    PieceColor turnColor = (currentTurn == Turn::WHITE)? PieceColor::WHITE : PieceColor::BLACK;
-
-    for (int i = 0; i < 8; i ++){
-        for (int j = 0; j<8; j ++){
-            if (grid[i][j] != nullptr && grid[i][j]->getColor() == turnColor){
-                for (int k = 0; k < 8; k ++){
-                    for (int l = 0; l<8; l ++){
-                        if(!(k==i && l==j)){
-                            if (simulateMoveandCheck(j,i,l,k)) return true;
-                            
-                        }
-                    }
-                }
-            }
-
-        }
-    }
-    return false;
+    return perft(1) > 0;
 }
 
 
@@ -111,7 +94,7 @@ void Board::movePiece(int startX, int startY, int endX, int endY, char prom) {
     }
 
     char sym = grid[startX][startY]->getSymbol();
-    bool isEP = (sym == 'P' || sym == 'p') && abs(endY - startY) == 1 && endX == enPassantX && endY == enPassantY;
+    bool isEP = ((sym == 'P' && startX == 4) || (sym == 'p' && startX == 3)) && abs(endY - startY) == 1 && endX == enPassantX && endY == enPassantY;
 
     if (!isEP && !grid[startX][startY]->isValidMove(startX, startY, endX, endY, targetPiece)) {
         return; 
@@ -275,7 +258,7 @@ long long Board::perft(int depth) {
                         char sym = grid[startX][startY]->getSymbol();
                         
                         // VIP Geçiş İzni: Eğer bu bir En Passant hamlesiyse normal kuralları esnet.
-                        bool isEP = (sym == 'P' || sym == 'p') && abs(endY - startY) == 1 && endX == enPassantX && endY == enPassantY;
+                        bool isEP = ((sym == 'P' && startX == 4) || (sym == 'p' && startX == 3)) && abs(endY - startY) == 1 && endX == enPassantX && endY == enPassantY;
                         if (!isEP && !grid[startX][startY]->isValidMove(startX, startY, endX, endY, target)) continue;
 
                         if (sym != 'N' && sym != 'n' && !isPathClear(startX, startY, endX, endY)) continue;
@@ -354,7 +337,7 @@ void Board::perftDivide(int depth) {
                         char sym = grid[startX][startY]->getSymbol();
                         
                         // VIP Geçiş İzni
-                        bool isEP = (sym == 'P' || sym == 'p') && abs(endY - startY) == 1 && endX == enPassantX && endY == enPassantY;
+                        bool isEP = ((sym == 'P' && startX == 4) || (sym == 'p' && startX == 3)) && abs(endY - startY) == 1 && endX == enPassantX && endY == enPassantY;
                         if (!isEP && !grid[startX][startY]->isValidMove(startX, startY, endX, endY, target)) continue;
 
                         if (sym != 'N' && sym != 'n' && !isPathClear(startX, startY, endX, endY)) continue;
